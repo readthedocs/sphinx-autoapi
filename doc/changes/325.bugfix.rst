@@ -1,0 +1,1 @@
+Make autodoc-style directives order members by ``autoapi_member_order`` instead of ``autodoc_member_order``. With no member-order setting, directive members are now listed in source order instead of alphabetically. A ``:member-order:`` option still takes precedence, except that ``bysource`` keeps the order produced by ``autoapi_member_order``.

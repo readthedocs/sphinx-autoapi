@@ -105,6 +105,15 @@ class AutoapiDocumenter(autodoc.Documenter):
 
         return False, children
 
+    def sort_members(self, documenters, order):
+        # autodoc falls back to autodoc_member_order when the directive
+        # does not set member-order, but AutoAPI objects follow
+        # autoapi_member_order.
+        if not self.options.member_order:
+            order = self.config.autoapi_member_order
+
+        return super().sort_members(documenters, order)
+
 
 class _AutoapiDocstringSignatureMixin:
     def format_signature(self, **kwargs):

@@ -159,6 +159,12 @@ Customisation Options
 
      * Methods
 
+   This also applies to the :ref:`autodoc-style directives <autodoc-directives>`
+   in place of :confval:`autodoc_member_order`.
+   A ``:member-order:`` option given to a directive,
+   or set in :confval:`autodoc_default_options`, takes precedence,
+   except that ``bysource`` keeps the order produced by ``autoapi_member_order``.
+
 
 .. confval:: autoapi_python_use_implicit_namespaces
 
