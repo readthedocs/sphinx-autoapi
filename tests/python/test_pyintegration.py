@@ -1431,6 +1431,106 @@ class TestMemberOrder:
         assert method_tricky.sourceline < method_sphinx_docs.sourceline
 
 
+class TestAutoapiMemberOrderDefault:
+    """Directives use the default ``autoapi_member_order`` (bysource)."""
+
+    @pytest.fixture(autouse=True, scope="class")
+    @classmethod
+    def built(cls, builder):
+        builder(
+            "pyexample",
+            warningiserror=True,
+            confoverrides={
+                "autoapi_generate_api_docs": False,
+                "autoapi_add_toctree_entry": False,
+            },
+        )
+
+    def test_line_number_order(self, parse):
+        example_file = parse("_build/html/manualapi.html")
+
+        method_tricky = example_file.find(id="example.Foo.method_tricky")
+        method_sphinx_docs = example_file.find(id="example.Foo.method_sphinx_docs")
+
+        # method_tricky is defined in the source before method_sphinx_docs
+        assert method_tricky.sourceline < method_sphinx_docs.sourceline
+
+
+class TestAutoapiMemberOrderAlphabetical:
+    @pytest.fixture(autouse=True, scope="class")
+    @classmethod
+    def built(cls, builder):
+        builder(
+            "pyexample",
+            warningiserror=True,
+            confoverrides={
+                "autoapi_member_order": "alphabetical",
+                "autoapi_generate_api_docs": False,
+                "autoapi_add_toctree_entry": False,
+            },
+        )
+
+    def test_alphabetical_order(self, parse):
+        example_file = parse("_build/html/manualapi.html")
+
+        method_tricky = example_file.find(id="example.Foo.method_tricky")
+        method_sphinx_docs = example_file.find(id="example.Foo.method_sphinx_docs")
+
+        assert method_sphinx_docs.sourceline < method_tricky.sourceline
+
+
+class TestAutoapiMemberOrderOptionOverride:
+    """An explicit member-order option takes precedence over the config."""
+
+    @pytest.fixture(autouse=True, scope="class")
+    @classmethod
+    def built(cls, builder):
+        builder(
+            "pyexample",
+            warningiserror=True,
+            confoverrides={
+                "autoapi_member_order": "bysource",
+                "autodoc_default_options": {"member-order": "alphabetical"},
+                "autoapi_generate_api_docs": False,
+                "autoapi_add_toctree_entry": False,
+            },
+        )
+
+    def test_option_overrides_config(self, parse):
+        example_file = parse("_build/html/manualapi.html")
+
+        method_tricky = example_file.find(id="example.Foo.method_tricky")
+        method_sphinx_docs = example_file.find(id="example.Foo.method_sphinx_docs")
+
+        assert method_sphinx_docs.sourceline < method_tricky.sourceline
+
+
+class TestAutoapiMemberOrderIgnoresAutodocConfig:
+    """``autoapi_member_order`` wins over ``autodoc_member_order``."""
+
+    @pytest.fixture(autouse=True, scope="class")
+    @classmethod
+    def built(cls, builder):
+        builder(
+            "pyexample",
+            warningiserror=True,
+            confoverrides={
+                "autoapi_member_order": "bysource",
+                "autodoc_member_order": "groupwise",
+                "autoapi_generate_api_docs": False,
+                "autoapi_add_toctree_entry": False,
+            },
+        )
+
+    def test_autoapi_config_wins(self, parse):
+        example_file = parse("_build/html/manualapi.html")
+
+        method_tricky = example_file.find(id="example.Foo.method_tricky")
+        method_sphinx_docs = example_file.find(id="example.Foo.method_sphinx_docs")
+
+        assert method_tricky.sourceline < method_sphinx_docs.sourceline
+
+
 def test_nothing_to_render_raises_warning(builder, caplog):
     logger = sphinx.util.logging.getLogger("autoapi")
     logger.logger.addHandler(caplog.handler)
