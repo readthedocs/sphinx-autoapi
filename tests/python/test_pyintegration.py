@@ -601,6 +601,29 @@ class TestPy3Module:
         assert async_function.find(class_="property").text.strip() == "async"
 
 
+@pytest.mark.parametrize("typehints", ["none", "description"])
+def test_py3_overload_typehints(builder, parse, typehints):
+    builder("py3example", confoverrides={"autodoc_typehints": typehints})
+    page = parse("_build/html/autoapi/example/index.html")
+
+    for name, types in (
+        ("example.overloaded_func", ("float", "str")),
+        ("example.A.overloaded_method", ("float", "str")),
+        ("example.C", ("int", "float")),
+    ):
+        signatures = page.find(id=name).parent.find_all("dt", recursive=False)
+        assert len(signatures) == len(types)
+        for signature, annotation in zip(signatures, types):
+            arg = signature.find(class_="sig-param")
+            assert arg.text == ("a" if typehints == "none" else f"a: {annotation}")
+            if name != "example.C":
+                result = signature.find(class_="sig-return-typehint")
+                if typehints == "none":
+                    assert result is None
+                else:
+                    assert result.text == annotation
+
+
 def test_py3_hiding_undoc_overloaded_members(builder, parse):
     confoverrides = {"autoapi_options": ["members", "special-members"]}
     builder("py3example", confoverrides=confoverrides)
