@@ -188,6 +188,10 @@ class Parser:
             "is_abstract": _astroid_utils.is_abstract_class(node),
         }
 
+        constructor_args = _astroid_utils.get_attrs_constructor_args(node)
+        if constructor_args is not None:
+            data["constructor_args"] = constructor_args
+
         overloads = {}
         for child in node.get_children():
             children_data = self.parse(child)

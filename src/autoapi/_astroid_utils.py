@@ -568,6 +568,136 @@ def format_annotation(annotation: astroid.nodes.NodeNG | None) -> str | None:
     return annotation
 
 
+def _attrs_call_name(node: astroid.nodes.NodeNG) -> str | None:
+    if isinstance(node, (astroid.nodes.Name, astroid.nodes.Attribute)):
+        return resolve_qualname(node, node.as_string())
+    return None
+
+
+def _attrs_call_options(
+    call: astroid.nodes.Call, **bool_defaults: bool
+) -> tuple[dict[str, astroid.nodes.NodeNG], dict[str, bool]] | None:
+    if call.args or any(kw.arg is None for kw in call.keywords or ()):
+        return None
+    keywords = {kw.arg: kw.value for kw in call.keywords or ()}
+    for name in bool_defaults.keys() & keywords.keys():
+        option = keywords[name]
+        if not isinstance(option, astroid.nodes.Const) or not isinstance(
+            option.value, bool
+        ):
+            return None
+        bool_defaults[name] = option.value
+    return keywords, bool_defaults
+
+
+def get_attrs_constructor_args(node: astroid.nodes.ClassDef) -> list[ArgInfo] | None:
+    """Read a generated attrs signature without importing or executing its class.
+
+    Only reconstruct signatures where the constructor fields can be determined
+    from the class body. Leave dynamic field transformers, converters, factories,
+    and inherited fields alone rather than guessing their runtime signatures.
+    """
+    if (
+        not node.decorators
+        or node.bases
+        or {"__init__", "__new__"} & node.locals.keys()
+    ):
+        return None
+    if len(node.decorators.nodes) != 1:
+        return None
+
+    decorator = node.decorators.nodes[0]
+    decorator_func = (
+        decorator.func if isinstance(decorator, astroid.nodes.Call) else decorator
+    )
+    decorator_name = _attrs_call_name(decorator_func)
+    if decorator_name not in ("attrs.define", "attrs.mutable", "attrs.frozen"):
+        return None
+
+    kw_only = False
+    if isinstance(decorator, astroid.nodes.Call):
+        options = _attrs_call_options(
+            decorator, init=True, auto_attribs=True, kw_only=False
+        )
+        if not options:
+            return None
+        keywords, flags = options
+        if (
+            not flags["init"]
+            or not flags["auto_attribs"]
+            or "field_transformer" in keywords
+        ):
+            return None
+        kw_only = flags["kw_only"]
+
+    positional: list[ArgInfo] = []
+    keyword_only: list[ArgInfo] = []
+    aliases = {"self"}
+    for field in node.body:
+        if not isinstance(field, (astroid.nodes.Assign, astroid.nodes.AnnAssign)):
+            continue
+        value = field.value
+        is_field = isinstance(value, astroid.nodes.Call) and _attrs_call_name(
+            value.func
+        ) in ("attrs.field", "attr.ib", "attr.attrib")
+        if not isinstance(field, astroid.nodes.AnnAssign):
+            if is_field:  # attrs infers an unannotated field scheme in this case.
+                return None
+            continue
+        if not isinstance(field.target, astroid.nodes.AssignName):
+            return None
+        annotation = get_assign_annotation(field)
+        if annotation and annotation.split("[", 1)[0] == "ClassVar":
+            continue
+        if field.target.name.startswith("__"):
+            return None  # Name mangling changes the inferred argument alias.
+        alias = field.target.name.lstrip("_")
+        is_kw_only = kw_only
+        if is_field and isinstance(value, astroid.nodes.Call):
+            options = _attrs_call_options(value, init=True, kw_only=False)
+            if not options:
+                return None
+            keywords, flags = options
+            if not flags["init"]:
+                continue
+            if "converter" in keywords or "factory" in keywords:
+                return None
+            if "alias" in keywords:
+                field_alias = keywords["alias"]
+                if not isinstance(field_alias, astroid.nodes.Const) or not isinstance(
+                    field_alias.value, str
+                ):
+                    return None
+                alias = field_alias.value
+            if kw_only and "kw_only" in keywords and not flags["kw_only"]:
+                return None  # The class/field precedence varies by attrs version.
+            is_kw_only = kw_only or flags["kw_only"]
+            value = keywords.get("default")
+        if isinstance(value, astroid.nodes.Call):
+            # Calls may compute defaults or supply attrs.Factory objects.
+            return None
+        if not alias.isidentifier() or alias in aliases:
+            return None
+        aliases.add(alias)
+        arg = ArgInfo(None, alias, annotation, value.as_string() if value else None)
+        (keyword_only if is_kw_only else positional).append(arg)
+
+    if any(
+        isinstance(child, astroid.nodes.FunctionDef)
+        and child.decorators
+        and any(
+            isinstance(decorator, astroid.nodes.Attribute)
+            and decorator.attrname == "default"
+            for decorator in child.decorators.nodes
+        )
+        for child in node.body
+    ):
+        return None
+    if keyword_only:
+        positional.extend([ArgInfo("*", None, None, None), *keyword_only])
+    return positional
+
+
 def _iter_args(
     args: list[astroid.nodes.AssignName],
     annotations: list[astroid.nodes.NodeNG | None],

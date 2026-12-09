@@ -1,0 +1,1 @@
+Render constructor signatures and parameter type hints for statically resolved ``attrs.define`` classes.

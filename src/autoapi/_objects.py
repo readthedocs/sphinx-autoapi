@@ -448,21 +448,25 @@ class PythonClass(PythonObject):
         self._docstring_resolved: bool = False
 
     @property
+    def constructor_args(self):
+        """The parsed arguments of an explicit, inherited, or generated initializer."""
+        constructor = self.constructor
+        if constructor:
+            return constructor.obj["args"]
+        return self.obj.get("constructor_args")
+
+    @property
     def args(self) -> str:
         """The arguments to this object, formatted as a string."""
-        args = ""
-
-        if self.constructor:
-            autodoc_typehints = getattr(
-                self.app.config, "autodoc_typehints", "signature"
-            )
-            show_annotations = autodoc_typehints != "none" and not (
-                autodoc_typehints == "description" and not self.constructor.overloads
-            )
-            args_data = self.constructor.obj["args"]
-            args = _format_args(args_data, show_annotations, ignore_self="self")
-
-        return args
+        autodoc_typehints = getattr(self.app.config, "autodoc_typehints", "signature")
+        constructor = self.constructor
+        show_annotations = autodoc_typehints != "none" and not (
+            autodoc_typehints == "description"
+            and not (constructor and constructor.overloads)
+        )
+        return _format_args(
+            self.constructor_args or (), show_annotations, ignore_self="self"
+        )
 
     @property
     def overloads(self) -> list[tuple[str, str]]:
