@@ -1388,6 +1388,46 @@ class TestAutodocTypehintsPackage:
         args = test.parent.select(".field-list > dd")
         assert args[0].text.startswith("a (int)")
 
+    def test_generated_attrs_typehints(self, parse):
+        example_file = parse("_build/html/autoapi/example/index.html")
+
+        signature = example_file.find(id="example.GeneratedAttrs")
+        assert signature
+        assert [param.text for param in signature.find_all(class_="sig-param")] == [
+            "value",
+            "*",
+            "label='default'",
+        ]
+        fields = signature.parent.select(".field-list > dd")
+        assert "value (float)" in fields[0].text
+        assert "label (str)" in fields[0].text
+        assert signature.parent.find(id="example.GeneratedAttrs.value")
+
+        keyword_only = example_file.find(id="example.KeywordOnlyAttrs")
+        assert keyword_only
+        args = keyword_only.find_all(class_="sig-param")
+        assert [arg.text for arg in args] == ["*", "renamed"]
+        assert (
+            "renamed (int)" in keyword_only.parent.select_one(".field-list > dd").text
+        )
+
+    def test_attrs_explicit_or_disabled_init(self, parse):
+        example_file = parse("_build/html/autoapi/example/index.html")
+
+        explicit = example_file.find(id="example.ExplicitAttrs")
+        assert explicit
+        args = explicit.find_all(class_="sig-param")
+        assert [arg.text for arg in args] == ["raw"]
+        assert "raw (str)" in explicit.parent.select_one(".field-list > dd").text
+
+        disabled = example_file.find(id="example.InitDisabledAttrs")
+        assert disabled
+        assert not disabled.find_all(class_="sig-param")
+
+        converter = example_file.find(id="example.ConverterAttrs")
+        assert converter
+        assert not converter.find_all(class_="sig-param")
+
 
 def test_no_files_found(builder):
     """Test that building does not fail when no sources files are found."""

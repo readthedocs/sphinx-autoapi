@@ -646,22 +646,20 @@ class Mapper:
         ) or isinstance(obj, PythonProperty):
             obj_annotations = {}
 
-            include_return_annotation = True
-            obj_data = obj.obj
             if isinstance(obj, PythonClass):
-                constructor = obj.constructor
-                if constructor:
-                    include_return_annotation = False
-                    obj_data = constructor.obj
-                else:
+                args = obj.constructor_args
+                if args is None:
                     return
+                return_annotation = None
+            else:
+                args = obj.obj["args"]
+                return_annotation = obj.obj["return_annotation"]
 
-            for _, name, annotation, _ in obj_data["args"]:
+            for _, name, annotation, _ in args:
                 if name and annotation:
                     obj_annotations[name] = annotation
 
-            return_annotation = obj_data["return_annotation"]
-            if include_return_annotation and return_annotation:
+            if return_annotation:
                 obj_annotations["return"] = return_annotation
 
             self.app.env.autoapi_annotations[obj.id] = obj_annotations
