@@ -152,6 +152,17 @@ class PythonObject:
         return str(self.output_dir(self.url_root) / self.output_filename())
 
     @property
+    def toctree_entry(self) -> str:
+        """Return a toctree target with an optional unqualified display label."""
+        if self.app.config.add_module_names:
+            return self.include_path
+
+        label = (
+            self.short_name if self.type in ("module", "package") else self.qual_name
+        )
+        return f"{label} <{self.include_path}>"
+
+    @property
     def docstring(self) -> str:
         """The docstring for this object.
 

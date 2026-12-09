@@ -208,6 +208,11 @@ Customisation Options
    * ``attribute``: Class and module level attributes, properties,
      and all object types mentioned above.
 
+   When Sphinx's ``add_module_names`` setting is ``False``,
+   AutoAPI-generated toctree entries omit the module prefix in their labels.
+   Page titles and link targets remain fully qualified, so same-named objects
+   in different modules still link to their own pages.
+
 
 Events
 ~~~~~~
