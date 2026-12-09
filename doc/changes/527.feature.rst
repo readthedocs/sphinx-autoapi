@@ -1,0 +1,1 @@
+Respect Sphinx's ``add_module_names`` setting in generated toctree labels without changing page targets.

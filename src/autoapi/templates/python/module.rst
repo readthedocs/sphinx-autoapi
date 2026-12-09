@@ -24,7 +24,7 @@ Submodules
    :maxdepth: 1
 
             {% for submodule in visible_submodules %}
-   {{ submodule.include_path }}
+   {{ submodule.toctree_entry }}
             {% endfor %}
 
 
@@ -44,7 +44,7 @@ Attributes
    :hidden:
 
                      {% for attribute in visible_attributes %}
-   {{ attribute.include_path }}
+   {{ attribute.toctree_entry }}
                      {% endfor %}
 
                   {% endif %}
@@ -68,7 +68,7 @@ Exceptions
    :hidden:
 
                      {% for exception in visible_exceptions %}
-   {{ exception.include_path }}
+   {{ exception.toctree_entry }}
                      {% endfor %}
 
                   {% endif %}
@@ -92,7 +92,7 @@ Classes
    :hidden:
 
                      {% for klass in visible_classes %}
-   {{ klass.include_path }}
+   {{ klass.toctree_entry }}
                      {% endfor %}
 
                   {% endif %}
@@ -116,7 +116,7 @@ Functions
    :hidden:
 
                      {% for function in visible_functions %}
-   {{ function.include_path }}
+   {{ function.toctree_entry }}
                      {% endfor %}
 
                   {% endif %}

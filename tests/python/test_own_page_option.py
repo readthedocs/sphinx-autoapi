@@ -984,3 +984,47 @@ def test_invalid_values(builder, value):
                 "autoapi_own_page_level": value,
             },
         )
+
+
+@pytest.mark.parametrize("add_module_names", [False, True, None])
+def test_toctree_respects_add_module_names(builder, parse, add_module_names):
+    confoverrides = {"autoapi_own_page_level": "method"}
+    if add_module_names is not None:
+        confoverrides["add_module_names"] = add_module_names
+    builder("pypackageexample", warningiserror=True, confoverrides=confoverrides)
+
+    short_names = add_module_names is False
+    index = parse("_build/html/autoapi/index.html")
+    module_links = {
+        link["href"]: link.get_text()
+        for link in index.select(".toctree-wrapper a.reference.internal")
+    }
+    assert module_links["package/submodule/index.html"] == (
+        "submodule" if short_names else "package.submodule"
+    )
+    assert module_links["package/subpackage/submodule/index.html"] == (
+        "submodule" if short_names else "package.subpackage.submodule"
+    )
+
+    subpackage = parse("_build/html/autoapi/package/subpackage/index.html")
+    sidebar = {
+        link["href"]: link.get_text()
+        for link in subpackage.select(".sphinxsidebar a.reference.internal")
+    }
+    assert sidebar["../submodule/index.html"] == (
+        "submodule" if short_names else "package.submodule"
+    )
+    assert sidebar["submodule/index.html"] == (
+        "submodule" if short_names else "package.subpackage.submodule"
+    )
+
+    class_page = parse("_build/html/autoapi/package/submodule/Class.html")
+    sidebar = {
+        link["href"]: link.get_text()
+        for link in class_page.select(".sphinxsidebar a.reference.internal")
+    }
+    assert sidebar["Class.method_okay.html"] == (
+        "Class.method_okay" if short_names else "package.submodule.Class.method_okay"
+    )
+    method_page = parse("_build/html/autoapi/package/submodule/Class.method_okay.html")
+    assert method_page.find(id="package.submodule.Class.method_okay")
