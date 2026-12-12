@@ -509,6 +509,13 @@ class Mapper:
         modules = {}
         for module in self.paths.values():
             children = {child["name"]: child for child in module["children"]}
+            # Only the last binding of a name can be resolved through the map.
+            # Discard any shadowed import placeholders before rendering.
+            module["children"] = [
+                child
+                for child in module["children"]
+                if child["type"] != "placeholder" or children[child["name"]] is child
+            ]
             modules[module["name"]] = (module, children)
 
         resolved = set()
