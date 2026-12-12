@@ -265,7 +265,7 @@ and set :confval:`autodoc_typehints` to ``description`` as normal::
 
 .. note::
 
-    Unless :confval:`autodoc_typehints` is set to ``None``,
+    Unless :confval:`autodoc_typehints` is set to ``'none'``,
     the type annotations of overloads will always be output in the signature
     and never merged into the description
     because it is impossible to represent all overloads as a list of parameters.
