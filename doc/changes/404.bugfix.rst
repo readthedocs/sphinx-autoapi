@@ -1,0 +1,1 @@
+Respect ``__all__`` when resolving base class names after wildcard imports.
