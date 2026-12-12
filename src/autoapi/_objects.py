@@ -288,7 +288,10 @@ class PythonFunction(PythonObject):
         Can be only be: async.
         """
         self.overloads: list[tuple[str, str | None]] = [
-            (_format_args(args), return_annotation)
+            (
+                _format_args(args, show_annotations),
+                return_annotation if show_annotations else None,
+            )
             for args, return_annotation in self.obj["overloads"]
         ]
         """The overloaded signatures of this function.
