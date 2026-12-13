@@ -66,6 +66,19 @@ def get_full_import_name(import_from: astroid.nodes.ImportFrom, name: str) -> st
     return f"{module_name}.{partial_basename}"
 
 
+def _excluded_by_all(assignment: astroid.nodes.NodeNG, name: str) -> bool:
+    if not isinstance(assignment, astroid.nodes.ImportFrom):
+        return False
+    if assignment.names[0][0] != "*":
+        return False
+
+    try:
+        module = assignment.do_import_module()
+    except astroid.AstroidBuildingError:
+        return False
+    return name not in module.wildcard_import_names()
+
+
 def resolve_qualname(node: astroid.nodes.NodeNG, basename: str) -> str:
     """Resolve where a node is defined to get its fully qualified name.
 
@@ -88,7 +101,17 @@ def resolve_qualname(node: astroid.nodes.NodeNG, basename: str) -> str:
     if hasattr(lookup_node, "type_params"):
         type_params = {x.name for x in lookup_node.type_params}
 
-    assigns = lookup_node.lookup(top_level_name)[1]
+    scope, assigns = lookup_node.lookup(top_level_name)
+    # Astroid registers every public name for a wildcard import, even when
+    # __all__ excludes it. Look back for the binding that was still in effect.
+    if len(assigns) == 1 and _excluded_by_all(assigns[0], top_level_name):
+        bindings = scope.locals[top_level_name]
+        previous = bindings[: bindings.index(assigns[0])]
+        assigns = []
+        for binding in reversed(previous):
+            if not _excluded_by_all(binding, top_level_name):
+                assigns = [binding]
+                break
 
     for assignment in assigns:
         if isinstance(assignment, astroid.nodes.ImportFrom):

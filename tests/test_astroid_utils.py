@@ -59,6 +59,31 @@ def imported_call_cases():
 
 
 class TestAstroidUtils:
+    def test_wildcard_import_respects_all(self, monkeypatch):
+        exports = astroid.parse("""
+            from enum import Enum, IntEnum
+            __all__ = ["Enum"]
+        """)
+        monkeypatch.setitem(astroid.MANAGER.astroid_cache, "autoapi_exports", exports)
+        hidden = astroid.parse("""
+            from enum import Enum, IntEnum
+            __all__ = []
+        """)
+        monkeypatch.setitem(astroid.MANAGER.astroid_cache, "autoapi_hidden", hidden)
+        explicit, wildcard = astroid.extract_node("""
+            from enum import IntEnum
+            from autoapi_exports import *
+            from autoapi_hidden import *
+            class Explicit(IntEnum):  #@
+                pass
+            class Wildcard(Enum):  #@
+                pass
+        """)
+        assert list(_astroid_utils.get_full_basenames(explicit)) == ["enum.IntEnum"]
+        assert list(_astroid_utils.get_full_basenames(wildcard)) == [
+            "autoapi_exports.Enum"
+        ]
+
     @pytest.mark.parametrize(
         ("import_", "basename", "expected"), list(imported_basename_cases())
     )
