@@ -10,6 +10,7 @@ import shutil
 
 import sphinx
 import sphinx.util.logging
+from docutils import nodes
 from docutils.parsers.rst import directives
 from sphinx.addnodes import toctree
 from sphinx.errors import ExtensionError
@@ -234,6 +235,53 @@ def viewcode_follow_imported(app, modname, attribute):
     return modname
 
 
+def _find_reexport(reexports, target):
+    """Find where a re-exported object, or a member of one, is documented."""
+    name, suffix = target, ""
+    while name not in reexports:
+        if "." not in name:
+            return None
+
+        name, attr = name.rsplit(".", 1)
+        suffix = f".{attr}{suffix}"
+
+    return reexports[name] + suffix
+
+
+def missing_reference(app, env, node, contnode):
+    """Resolve references to undocumented objects that are documented elsewhere.
+
+    An object that is defined in a private module but imported
+    into a public one is documented only under its public name.
+    References that use the path that the object is defined at,
+    such as type annotations, are resolved to the public name instead.
+    """
+    if node.get("refdomain") != "py":
+        return None
+
+    reexports = getattr(env, "autoapi_reexports", None)
+    if not reexports:
+        return None
+
+    target = node["reftarget"]
+    new_target = _find_reexport(reexports, target)
+    if new_target is None or new_target == target:
+        return None
+
+    if contnode.astext() == target:
+        if isinstance(contnode, nodes.Text):
+            contnode = nodes.Text(new_target)
+        else:
+            contnode = contnode.deepcopy()
+            del contnode[:]
+            contnode += nodes.Text(new_target)
+
+    domain = env.get_domain("py")
+    return domain.resolve_xref(
+        env, node["refdoc"], app.builder, node["reftype"], new_target, node, contnode
+    )
+
+
 def setup(app):
     app.connect("builder-inited", run_autoapi)
     app.connect("source-read", source_read)
@@ -242,6 +290,7 @@ def setup(app):
     # in another doctree-read transformer.
     app.connect("doctree-read", doctree_read, priority=400)
     app.connect("build-finished", build_finished)
+    app.connect("missing-reference", missing_reference)
     if "viewcode-find-source" in app.events.events:
         app.connect("viewcode-find-source", viewcode_find)
     if "viewcode-follow-imported" in app.events.events:

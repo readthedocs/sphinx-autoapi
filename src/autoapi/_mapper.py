@@ -549,6 +549,7 @@ class Mapper:
 
         self.app.env.autoapi_objects = self.objects_to_render
         self.app.env.autoapi_all_objects = self.all_objects
+        self.app.env.autoapi_reexports = self._map_reexports()
 
     def _create_module_hierarchy(self) -> None:
         """Populate the sub{module,package}s attributes of all top level objects."""
@@ -586,6 +587,37 @@ class Mapper:
 
         for obj in list(self.all_objects.values()):
             _inner(obj)
+
+    def _map_reexports(self):
+        """Map where imported objects are defined to where they are documented.
+
+        Objects that are imported into another module can be documented
+        under the name they are imported as,
+        while references to them use the path that they are defined at.
+        If the shortest documented import path is preferred,
+        references to undocumented definitions can be resolved
+        to their documented counterpart instead.
+
+        Returns:
+            dict(str, str): A mapping of the full name of where an object
+            is defined to the full name of where it is documented.
+        """
+        reexports = {}
+
+        for obj in sorted(
+            self.all_objects.values(), key=lambda obj: (len(obj.id), obj.id)
+        ):
+            if not obj.display:
+                continue
+
+            # Follow chained imports back to the original definition.
+            original_path = obj.obj.get("original_path")
+            while original_path and original_path not in reexports:
+                reexports[original_path] = obj.id
+                original = self.all_objects.get(original_path)
+                original_path = original.obj.get("original_path") if original else None
+
+        return reexports
 
     def create_class(self, data, options=None):
         """Create a class from the passed in data

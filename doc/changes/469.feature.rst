@@ -1,0 +1,1 @@
+References to an object at the path where it is defined, such as type annotations, now resolve to where it is documented when it is only documented through a public re-export.
