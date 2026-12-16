@@ -1201,6 +1201,30 @@ class TestComplexPackage:
         assert complex.parent.find("section")["id"] != "this-heading-will-be-removed"
 
 
+class TestReexportedReferences:
+    @pytest.fixture(autouse=True, scope="class")
+    @classmethod
+    def built(cls, builder):
+        # nitpicky is on, so an unresolved reference fails the build.
+        builder("pyreexport", warningiserror=True)
+
+    def test_annotation_resolves_to_public_alias(self, parse):
+        package_file = parse("_build/html/autoapi/reexport/index.html")
+
+        func = package_file.find(id="reexport.func")
+        assert func
+        links = [(a["href"], a.text) for a in func.find_all("a", class_="reference")]
+        assert ("#reexport.PublicClass", "reexport.PublicClass") in links
+
+    def test_member_reference_resolves_to_public_alias(self, parse):
+        package_file = parse("_build/html/autoapi/reexport/index.html")
+
+        func = package_file.find(id="reexport.func")
+        docstring = func.parent.find("dd")
+        links = [a["href"] for a in docstring.find_all("a", class_="reference")]
+        assert "#reexport.PublicClass.method" in links
+
+
 class TestComplexPackageParallel(TestComplexPackage):
     @pytest.fixture(autouse=True, scope="class")
     @classmethod
