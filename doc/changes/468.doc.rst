@@ -1,0 +1,1 @@
+Document the ``autodoc-process-docstring`` event emitted by AutoAPI and its callback arguments.
