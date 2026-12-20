@@ -250,6 +250,47 @@ The following events allow you to control the behaviour of AutoAPI.
    :param options: The options given to the directive.
 
 
+.. event:: autodoc-process-docstring (app, what, name, obj, options, lines)
+
+   AutoAPI emits this Sphinx event while mapping parsed Python objects,
+   after their children have been mapped and before rendering.
+   It is emitted only if Sphinx has registered the event and the object's
+   resolved docstring has at least one line.
+   A build that reuses generated files without remapping does not emit it again
+   (see :confval:`autoapi_keep_files`).
+
+   This example appends a note to package and module docstrings.
+   The ``None`` checks restrict the handler to the event as emitted by AutoAPI.
+
+   .. code-block:: python
+      :caption: Example conf.py
+
+      def annotate_modules(app, what, name, obj, options, lines):
+          if what in {"package", "module"} and obj is None and options is None:
+              lines.extend(["", "This documentation was generated from source."])
+
+
+      def setup(app):
+          app.connect("autodoc-process-docstring", annotate_modules)
+
+   :param app: The Sphinx application object.
+   :param what: The type of the parsed object:
+      ``"attribute"``, ``"class"``, ``"data"``, ``"exception"``,
+      ``"function"``, ``"method"``, ``"module"``, ``"package"``, or ``"property"``.
+   :type what: str
+   :param name: The name from the parser.
+      For a module or package it can be dotted (for example, ``sample_pkg.example``).
+      Members use their short name rather than a fully qualified name.
+   :type name: str
+   :param obj: Always ``None`` when AutoAPI emits the event.
+   :param options: Always ``None`` when AutoAPI emits the event.
+   :param lines: The docstring lines, with a trailing empty line.
+      Modify the list in place; AutoAPI does not use the handler's return value.
+   :type lines: list[str]
+
+   The mapping step does not emit ``autodoc-process-signature``.
+
+
 Advanced Options
 -----------------
 
