@@ -547,7 +547,9 @@ def _resolve_annotation(annotation: astroid.nodes.NodeNG) -> str:
     else:
         resolved = annotation.as_string()
 
-    if resolved.startswith("typing."):
+    # Sphinx displays typing names without the prefix but needs it for
+    # Intersphinx. Keep the short forms that have special rendering rules.
+    if resolved in ("typing.Literal", "typing.Optional", "typing.Union"):
         return resolved[len("typing.") :]
     if resolved.startswith("typing_extensions."):
         return resolved[len("typing_extensions.") :]

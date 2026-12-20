@@ -1,0 +1,1 @@
+Keep qualified names such as ``typing.Any`` and ``typing.Callable`` in annotations so Intersphinx can link them.

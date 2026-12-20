@@ -178,6 +178,21 @@ class TestAstroidUtils:
         annotations = _astroid_utils.get_args_info(node.args)
         assert annotations == expected
 
+    def test_typing_annotation_targets(self):
+        node = astroid.extract_node(
+            """
+            import typing as t
+            from typing import Any, Literal, Optional, Union
+            def func(a: t.Callable[[Any], Optional[Union[int, Literal['x']]]]):  #@
+                pass
+            """
+        )
+
+        args_info = _astroid_utils.get_args_info(node.args)
+        assert _objects._format_args(args_info) == (
+            "a: typing.Callable[[typing.Any], Optional[Union[int, Literal['x']]]]"
+        )
+
     def test_parse_split_type_comments(self):
         node = astroid.extract_node(
             """
