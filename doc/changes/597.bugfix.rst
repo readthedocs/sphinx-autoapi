@@ -1,0 +1,1 @@
+Resolve imported names in PEP 695 type alias values so their documentation links to the intended types.

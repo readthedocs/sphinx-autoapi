@@ -106,6 +106,19 @@ class TestPythonParser:
         ]
         assert data["args"] == expected
 
+    @pytest.mark.skipif(
+        sys.version_info < (3, 12), reason="PEP 695 support requires Python >=3.12"
+    )
+    def test_type_alias_keeps_literal_metadata_and_type_params(self):
+        source = """
+        from datetime import date as T
+        from typing import Annotated
+
+        type Tagged[T] = Annotated[T, "T is a label"]
+        """
+        data = self.parse(source)[0]
+        assert data["value"] == "typing.Annotated[T, 'T is a label']"
+
     def test_dict_key_assignment(self):
         """Ignore assignment to dictionary entries."""
         source = """

@@ -440,7 +440,7 @@ class Parser:
             "qual_name": self._get_qual_name(name),
             "full_name": self._get_full_name(name),
             "doc": _prepare_docstring(doc),
-            "value": node.value.as_string(),
+            "value": _astroid_utils.format_type_alias_value(node.value),
             "from_line_no": node.fromlineno,
             "to_line_no": node.tolineno,
             "annotation": "TypeAlias",
