@@ -818,6 +818,14 @@ class TestPEP695:
         value = properties[1].text
         assert value == " = tuple[str, int]"
 
+    def test_imported_type_alias_value(self, parse):
+        example_file = parse("_build/html/autoapi/example/index.html")
+        value = example_file.find(id="example.Dates").find_all(class_="property")[1]
+        assert value.text == " = tuple[datetime.date, datetime.date]"
+        dates = [link for link in value.find_all("a") if link.text == "datetime.date"]
+        assert len(dates) == 2
+        assert all(link["href"].endswith("#datetime.date") for link in dates)
+
 
 def test_napoleon_integration_loaded(builder, parse):
     confoverrides = {

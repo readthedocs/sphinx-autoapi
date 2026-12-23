@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 
 import astroid
 import astroid.nodes
+from astroid.nodes.as_string import AsStringVisitor
 
 
 class ArgInfo(NamedTuple):
@@ -64,6 +65,21 @@ def get_full_import_name(import_from: astroid.nodes.ImportFrom, name: str) -> st
         )
 
     return f"{module_name}.{partial_basename}"
+
+
+class _TypeAliasValueVisitor(AsStringVisitor):
+    """Render an alias expression with its imported names qualified."""
+
+    def visit_name(self, node: astroid.nodes.Name) -> str:
+        for assignment in node.lookup(node.name)[1]:
+            if isinstance(assignment, astroid.nodes.ImportFrom):
+                return get_full_import_name(assignment, node.name)
+            if isinstance(assignment, astroid.nodes.Import):
+                return resolve_import_alias(node.name, assignment.names)
+        return node.name
+
+
+format_type_alias_value = _TypeAliasValueVisitor()
 
 
 def resolve_qualname(node: astroid.nodes.NodeNG, basename: str) -> str:
